@@ -3,7 +3,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Code2, Languages, Menu, Moon, Search, Sun, X } from "lucide-react";
-import { achievements, filterProjects, labels, type Locale, type Project } from "../lib/portfolio";
+import { readProjects, withHeadlines } from "../lib/github";
+import { starterProjects, achievements, filterProjects, labels, type Locale, type Project } from "../lib/portfolio";
 
 const sections = ["about", "projects", "activities", "timeline", "contact"] as const;
 
@@ -32,9 +33,43 @@ export function Portfolio({ initialProjects }: { initialProjects: Project[] }) {
       .catch(() => setActivity(null));
     return () => controller.abort();
   }, []);
+  const [catalog, setCatalog] = useState(initialProjects);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    let previous = initialProjects;
+    let running = false;
+    let checked = 0;
+    async function sync() {
+      if (document.hidden || running || Date.now() - checked < 60000) return;
+      checked = Date.now();
+      running = true;
+      try {
+        const items = await readProjects(starterProjects, signal);
+        const next = await withHeadlines(items, previous, signal);
+        if (signal.aborted) return;
+        previous = next;
+        setCatalog(next);
+        setCategory(c => next.some(p => p.category === c) ? c : "all");
+      } catch {
+        // Keep the last complete list on timeouts, offline visits and API limits.
+      } finally {
+        running = false;
+      }
+    }
+    sync();
+    const timer = setInterval(sync, 300000);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", sync);
+      controller.abort();
+    };
+  }, [initialProjects]);
+
   const toggleTheme = () => { const next = theme === "dark" ? "light" : "dark"; setTheme(next); localStorage.setItem("chiwon-theme", next); document.documentElement.dataset.theme = next; };
-  const projects = useMemo(() => filterProjects(initialProjects, query, category, status, sort, locale), [initialProjects, query, category, status, sort, locale]);
-  const categories = ["all", ...new Set(initialProjects.map((p) => p.category))];
+  const projects = useMemo(() => filterProjects(catalog, query, category, status, sort, locale), [catalog, query, category, status, sort, locale]);
+  const categories = ["all", ...new Set(catalog.map((p) => p.category))];
 
   return <div className="site-shell">
     <a className="skip-link" href="#main">{t.skip}</a>
@@ -69,11 +104,24 @@ export function Portfolio({ initialProjects }: { initialProjects: Project[] }) {
         <div className="project-tools">
           <label className="search"><Search size={18}/><span className="sr-only">{t.search}</span><input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder={t.search}/></label>
           <label><span className="sr-only">{t.category}</span><select value={category} onChange={(e)=>setCategory(e.target.value)}>{categories.map((x)=><option value={x} key={x}>{x === "all" ? `${t.category} · ${t.all}` : x}</option>)}</select></label>
-          <label><span className="sr-only">{t.status}</span><select value={status} onChange={(e)=>setStatus(e.target.value)}><option value="all">{t.status} · {t.all}</option>{["ongoing","research","prototype","review"].map((x)=><option value={x} key={x}>{t[x as keyof typeof t]}</option>)}</select></label>
+          <label><span className="sr-only">{t.status}</span><select value={status} onChange={(e)=>setStatus(e.target.value)}><option value="all">{t.status} · {t.all}</option>{["ongoing","research","prototype","review","public"].map((x)=><option value={x} key={x}>{t[x as keyof typeof t]}</option>)}</select></label>
           <label><span className="sr-only">Sort</span><select value={sort} onChange={(e)=>setSort(e.target.value)}><option value="latest">{t.latest}</option><option value="oldest">{t.oldest}</option><option value="name">{t.name}</option></select></label>
         </div>
         <div className="project-grid" aria-live="polite">{projects.map((p, i) => <article className={`project-card card-${i % 3}`} key={p.id}>
-          <span className="project-number">{String(i + 1).padStart(2,"0")}</span><div className="project-main"><div className="card-meta"><span>{p.category}</span><span>{p.year}</span></div><h3>{locale === "ko" ? p.titleKo : p.titleEn}</h3><p>{locale === "ko" ? p.summaryKo : p.summaryEn}</p><div className="tags">{p.tech.map((x)=><span key={x}>{x}</span>)}</div></div><div className="card-footer"><span className={`status ${p.status}`}>{t[p.status]}</span>
+          <span className="project-number">{String(i + 1).padStart(2,"0")}</span>
+          <div className="project-main">
+            <div className="card-meta"><span>{p.category}</span><span>{p.pushedAt ?
+              <time dateTime={p.pushedAt}>{locale === "ko" ? "업데이트" : "Updated"} {new Date(Date.parse(p.pushedAt) + 9*3600000).toISOString().slice(0,16).replace("T", " ")} KST</time>
+              : p.year}</span></div>
+            <h3>{locale === "ko" ? p.titleKo : p.titleEn}</h3>
+            {(p.summaryKo || p.summaryEn) && <p>{locale === "ko" ? p.summaryKo : p.summaryEn}</p>}
+            {p.repoDescription && <p className="repo-description">{p.repoDescription}</p>}
+            {p.tech.length > 0 && <div className="tags">{p.tech.map((x)=><span key={x}>{x}</span>)}</div>}
+            {p.commit && <a className="commit-link" href={`${p.href}/commit/${p.commit.sha}`} target="_blank" rel="noreferrer">
+              <span>{locale === "ko" ? "최근 커밋" : "Latest commit"}</span>{p.commit.title}
+            </a>}
+          </div>
+          <div className="card-footer"><span className={`status ${p.status}`}>{t[p.status]}</span>
             {p.demo && <a className="demo-link" href={p.demo} target="_blank" rel="noreferrer">{locale === "ko" ? "직접 체험" : "Live demo"}</a>}
             {p.href && <a href={p.href} target="_blank" rel="noreferrer" aria-label={`${p.titleEn} GitHub`}>GitHub</a>}
           </div>

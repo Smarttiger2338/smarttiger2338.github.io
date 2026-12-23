@@ -1,7 +1,8 @@
 import { hydrateRoot } from "react-dom/client";
 import { Portfolio } from "./portfolio";
-import { starterProjects } from "../lib/portfolio";
+import type { Project } from "../lib/portfolio";
 import "./globals.css";
 import "./award.css";
 
-hydrateRoot(document.getElementById("root")!, <Portfolio initialProjects={starterProjects} />);
+const projects: Project[] = JSON.parse(document.getElementById("projects-data")!.textContent!);
+hydrateRoot(document.getElementById("root")!, <Portfolio initialProjects={projects} />);

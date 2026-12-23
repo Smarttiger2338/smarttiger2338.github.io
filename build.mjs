@@ -4,6 +4,14 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { starterProjects } from "./lib/portfolio.ts";
 
+import { readProjects, withHeadlines } from "./lib/github.ts";
+
+const signal = AbortSignal.timeout(45000);
+const token = process.env.GITHUB_TOKEN;
+const projects = await withHeadlines(await readProjects(starterProjects, signal, token), [], signal, token);
+console.log("Public portfolio projects:", projects.length);
+const snapshot = JSON.stringify(projects).replaceAll("<", "\\u003c");
+
 const common = {
   bundle: true, jsx: "automatic", format: "esm",
   define: { "process.env.NODE_ENV": '"production"' }
@@ -15,7 +23,7 @@ await build({
 });
 const { Portfolio } = await import("./.ssr.mjs");
 await unlink(".ssr.mjs");
-const html = renderToString(createElement(Portfolio, { initialProjects: starterProjects }));
+const html = renderToString(createElement(Portfolio, { initialProjects: projects }));
 const { metafile } = await build({
   ...common, entryPoints: ["app/main.tsx"], outdir: "dist", entryNames: "[name]-[hash]",
   minify: true, metafile: true, target: "es2022"
@@ -39,5 +47,5 @@ await writeFile("dist/index.html", `<!doctype html>
   <link rel="stylesheet" href="./${css.slice(5)}">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem("chiwon-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch{}</script>
 </head>
-<body><div id="root">${html}</div><script type="module" src="./${script.slice(5)}"></script></body>
+<body><div id="root">${html}</div><script type="application/json" id="projects-data">${snapshot}</script><script type="module" src="./${script.slice(5)}"></script></body>
 </html>`);

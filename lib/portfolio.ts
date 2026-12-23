@@ -1,8 +1,10 @@
 export type Locale = "ko" | "en";
-export type ProjectStatus = "prototype" | "research" | "ongoing" | "review";
+export type ProjectStatus = "prototype" | "research" | "ongoing" | "review" | "public";
 export type Project = {
   id: string; slug: string; titleKo: string; titleEn: string; summaryKo: string;
   summaryEn: string; category: string; status: ProjectStatus; tech: string[];
+  repoId?: number; pushedAt?: string; branch?: string; commit?: { sha: string; title: string };
+  originalDescription?: string; repoDescription?: string;
   href?: string; demo?: string; published: boolean; sortOrder: number; year: number; accent: string;
 };
 
@@ -71,6 +73,7 @@ export const starterProjects: Project[] = [
     summaryEn: "When do two neural networks start to disagree if they see the same Hangul samples in a different order? Trace their predictions in 3D across 36 epochs, then try your own handwriting.",
     tech: ["JavaScript", "Python", "Neural Networks", "3D"],
     demo: "https://smarttiger2338.github.io/parallax-hangul/",
+    repoId: 1506347208, originalDescription: "같은 한글을 다른 순서로 학습한 두 신경망의 판정 기록. 36회차 3D 궤적과 손글씨 인식 비교.",
     href: "https://github.com/Smarttiger2338/parallax-hangul", published: true, sortOrder: 0, accent: "blue",
   },
   {
@@ -79,6 +82,7 @@ export const starterProjects: Project[] = [
     summaryKo: "메시지와 파일을 기기에서 암호화하고 수신 기기에서 복호화하는 메신저입니다. 서버는 참여 권한을 확인하고, 오프라인이었던 기기가 다시 연결되면 암호문을 전달합니다.",
     summaryEn: "An end-to-end encrypted messenger for messages and files. The server checks conversation membership and delivers encrypted content when an offline device reconnects.",
     tech: ["Python", "FastAPI", "PostgreSQL", "Redis", "WebSocket"],
+    repoId: 1452613672, originalDescription: "AKFES Secure Messenger의 서버 소스 코드",
     href: "https://github.com/Smarttiger2338/AKFES-Secure-Messenger", published: true, sortOrder: 1, accent: "violet",
   },
   {
@@ -87,6 +91,7 @@ export const starterProjects: Project[] = [
     summaryKo: "정류장 사이를 걷는 시간과 다음 차의 도착 시각을 비교해 환승 여유를 계산합니다. 여러 경로의 환승 가능성과 점수를 웹 데모와 Python API에서 비교할 수 있습니다.",
     summaryEn: "Compare walking times with upcoming departures to see how much time each transfer leaves. A web demo and Python API score candidate routes and flag tight or missed connections.",
     tech: ["Python", "FastAPI", "TAGO", "Open Data"],
+    repoId: 1341989910,
     href: "https://github.com/Smarttiger2338/transitguard", published: true, sortOrder: 2, accent: "orange",
   },
   {
@@ -95,6 +100,7 @@ export const starterProjects: Project[] = [
     summaryKo: "Arduino에 연결한 키패드로 비밀번호를 입력하는 Windows 앱입니다. Electron 앱에서 파일을 선택하면 Flask 서버가 라이선스를 확인하고 파일을 암호화하거나 복호화합니다.",
     summaryEn: "A Windows app with an Arduino keypad for password entry. Select a file in Electron and the Flask server checks the license, then encrypts or decrypts the file.",
     tech: ["Arduino", "Electron", "Flask", "AES-256-GCM"],
+    repoId: 1285771967, originalDescription: "Arduino Keypad-Based File Encryption System",
     href: "https://github.com/Smarttiger2338/AKFES-APP", published: true, sortOrder: 3, accent: "lime",
   },
   {
@@ -114,8 +120,8 @@ export const starterProjects: Project[] = [
 ];
 
 export const labels = {
-  ko: { about:"소개", projects:"프로젝트", activities:"활동", timeline:"타임라인", contact:"연락", all:"전체", search:"프로젝트 검색", latest:"최신순", oldest:"오래된순", name:"이름순", status:"상태", category:"분야", noResults:"조건에 맞는 프로젝트가 없습니다.", github:"GitHub 공개 활동", githubFallback:"GitHub 공개 데이터를 불러오지 못했습니다. 프로필에서 직접 확인할 수 있습니다.", open:"프로젝트 열기", review:"검토 필요", ongoing:"진행 중", prototype:"프로토타입", research:"연구", admin:"관리자", skip:"본문으로 건너뛰기" },
-  en: { about:"About", projects:"Projects", activities:"Activities", timeline:"Timeline", contact:"Contact", all:"All", search:"Search projects", latest:"Newest", oldest:"Oldest", name:"Name", status:"Status", category:"Field", noResults:"No projects match these filters.", github:"Public GitHub activity", githubFallback:"GitHub public data is temporarily unavailable. Visit the profile directly.", open:"Open project", review:"Needs review", ongoing:"In progress", prototype:"Prototype", research:"Research", admin:"Admin", skip:"Skip to content" },
+  ko: { about:"소개", projects:"프로젝트", activities:"활동", timeline:"타임라인", contact:"연락", all:"전체", search:"프로젝트 검색", latest:"최신순", oldest:"오래된순", name:"이름순", status:"상태", category:"분야", noResults:"조건에 맞는 프로젝트가 없습니다.", github:"GitHub 공개 활동", githubFallback:"GitHub 공개 데이터를 불러오지 못했습니다. 프로필에서 직접 확인할 수 있습니다.", open:"프로젝트 열기", public:"공개", review:"검토 필요", ongoing:"진행 중", prototype:"프로토타입", research:"연구", admin:"관리자", skip:"본문으로 건너뛰기" },
+  en: { about:"About", projects:"Projects", activities:"Activities", timeline:"Timeline", contact:"Contact", all:"All", search:"Search projects", latest:"Newest", oldest:"Oldest", name:"Name", status:"Status", category:"Field", noResults:"No projects match these filters.", github:"Public GitHub activity", githubFallback:"GitHub public data is temporarily unavailable. Visit the profile directly.", open:"Open project", public:"Public", review:"Needs review", ongoing:"In progress", prototype:"Prototype", research:"Research", admin:"Admin", skip:"Skip to content" },
 } as const;
 
 export function filterProjects(items: Project[], query: string, category: string, status: string, sort: string, locale: Locale) {
@@ -123,8 +129,13 @@ export function filterProjects(items: Project[], query: string, category: string
   return items.filter((p) => p.published)
     .filter((p) => category === "all" || p.category === category)
     .filter((p) => status === "all" || p.status === status)
-    .filter((p) => !q || [p.slug,p.titleKo,p.titleEn,p.summaryKo,p.summaryEn,...p.tech].join(" ").toLowerCase().includes(q))
-    .sort((a,b) => sort === "oldest" ? a.year-b.year || b.sortOrder-a.sortOrder : sort === "name" ? (locale === "ko" ? a.titleKo : a.titleEn).localeCompare(locale === "ko" ? b.titleKo : b.titleEn) : b.year-a.year || a.sortOrder-b.sortOrder);
+    .filter((p) => !q || [p.slug,p.titleKo,p.titleEn,p.summaryKo,p.summaryEn,p.href,p.repoDescription,p.commit?.title,...p.tech].join(" ").toLowerCase().includes(q))
+    .sort((a,b) => {
+      if (sort === "name") return (locale === "ko" ? a.titleKo : a.titleEn).localeCompare(locale === "ko" ? b.titleKo : b.titleEn);
+      const date = (p: Project) => p.pushedAt ? Date.parse(p.pushedAt) : Date.UTC(p.year, 0, 1);
+      const newest = date(b) - date(a) || a.sortOrder - b.sortOrder;
+      return sort === "oldest" ? -newest : newest;
+    });
 }
 
 export function safeExternalUrl(value: string | undefined) {
