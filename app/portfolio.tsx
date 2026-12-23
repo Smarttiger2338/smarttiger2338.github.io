@@ -2,11 +2,49 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 
 import { useEffect, useMemo, useState } from "react";
-import { Languages, Menu, Moon, Search, Sun, X } from "lucide-react";
+import { Code2, Languages, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { readProjects } from "../lib/github";
 import { starterProjects, achievements, filterProjects, labels, type Locale, type Project } from "../lib/portfolio";
 
 const sections = ["about", "projects", "activities", "timeline", "contact"] as const;
+
+function GitHubActivity({ locale }: { locale: Locale }) {
+  const [levels, setLevels] = useState<number[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadActivity() {
+      const response = await fetch("https://github-contributions-api.jogruber.de/v4/Smarttiger2338?y=last", {
+        signal: controller.signal, referrerPolicy: "no-referrer", credentials: "omit",
+      });
+      if (!response.ok) return;
+      const data = await response.json() as { contributions: { level: number }[] };
+      const values = data.contributions.map(day => day.level);
+      if (!controller.signal.aborted) {
+        setLevels(values.slice(-371).map(v => Math.min(4, Math.max(0, Number(v) || 0))));
+      }
+    }
+    // Keep the profile link available even when the graph cannot load.
+    loadActivity().catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  const activeDays = levels.filter(level => level > 0).length;
+  return (
+    <article className="github-card" aria-labelledby="github-title">
+      <div className="github-title">
+        <div><Code2 aria-hidden="true" /><h3 id="github-title">{locale === "ko" ? "GitHub 공개 활동" : "Public GitHub activity"}</h3></div>
+        <a href="https://github.com/Smarttiger2338" target="_blank" rel="noreferrer">@Smarttiger2338</a>
+      </div>
+      {levels.length > 0 && (
+        <div className="contribution-grid" role="img" aria-label={locale === "ko"
+          ? `최근 1년간 GitHub에서 기여한 날은 ${activeDays}일입니다.`
+          : `GitHub contributions on ${activeDays} days in the past year.`}>
+          {levels.map((level, index) => <i key={index} data-level={level} />)}
+        </div>
+      )}
+    </article>
+  );
+}
 
 export function Portfolio({ initialProjects }: { initialProjects: Project[] }) {
   const [locale, setLocale] = useState<Locale>("ko");
@@ -125,6 +163,7 @@ export function Portfolio({ initialProjects }: { initialProjects: Project[] }) {
           </ol>
           {achievements.length > 3 && <details className="award-more"><summary>{locale === "ko" ? `이전 기록 ${achievements.length - 3}개 보기` : `View ${achievements.length - 3} earlier entries`}</summary><ol className="achievement-list">{achievements.slice(3).map((award, index) => <li className={award.kind} key={award.id}><span className="record-index" aria-hidden="true">{String(index + 4).padStart(2,"0")}</span><time dateTime={award.date ?? String(award.year)}><b>{award.year}</b><span>{award.date ? locale === "ko" ? award.dateKo : award.dateEn : locale === "ko" ? "날짜 미기록" : "—"}</span></time><div className="record-copy"><span className="record-kind">{locale === "ko" ? award.kindKo : award.kindEn}</span><h4>{award.href ? <a href={award.href} target="_blank" rel="noreferrer">{locale === "ko" ? award.titleKo : award.titleEn}</a> : locale === "ko" ? award.titleKo : award.titleEn}</h4><p>{locale === "ko" ? award.detailKo : award.detailEn}</p></div><strong>{locale === "ko" ? award.resultKo : award.resultEn}</strong></li>)}</ol></details>}
         </article>
+        <GitHubActivity locale={locale} />
       </div></section>
 
       <section className="section timeline-section" id="timeline"><div><span className="section-index">04</span><h2>{t.timeline}</h2></div><ol className="timeline">

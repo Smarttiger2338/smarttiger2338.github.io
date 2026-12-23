@@ -83,6 +83,17 @@ main>section{scroll-margin-top:64px}
 .empty{padding:4rem 0;text-align:center;color:var(--muted)}
 
 .activity-stack{min-width:0}
+.github-card{padding-top:2rem;border-top:1px solid var(--line)}
+.github-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.github-title>div,.github-title>a{display:flex;align-items:center;gap:.6rem}
+.github-title h3{margin:0;font-size:1rem;font-weight:600}
+.github-title a{color:var(--muted);font-size:.875rem}
+.contribution-grid{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(1px,.3vw,4px);max-width:680px;overflow:hidden;margin-top:2rem}
+.contribution-grid i{aspect-ratio:1;background:var(--line)}
+.contribution-grid i[data-level="1"]{background:color-mix(in srgb,var(--accent) 25%,var(--panel))}
+.contribution-grid i[data-level="2"]{background:color-mix(in srgb,var(--accent) 45%,var(--panel))}
+.contribution-grid i[data-level="3"]{background:color-mix(in srgb,var(--accent) 70%,var(--panel))}
+.contribution-grid i[data-level="4"]{background:var(--accent)}
 .timeline{list-style:none;margin:0;padding:0}
 .timeline li{display:grid;grid-template-columns:110px 1fr;gap:1.5rem;padding:1.5rem 0;border-top:1px solid var(--line)}
 .timeline time{color:var(--muted);font-size:.68rem;font-weight:600}
