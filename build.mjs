@@ -4,11 +4,11 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { starterProjects } from "./lib/portfolio.ts";
 
-import { readProjects, withHeadlines } from "./lib/github.ts";
+import { readProjects } from "./lib/github.ts";
 
 const signal = AbortSignal.timeout(45000);
 const token = process.env.GITHUB_TOKEN;
-const projects = await withHeadlines(await readProjects(starterProjects, signal, token), [], signal, token);
+const projects = await readProjects(starterProjects, signal, token);
 console.log("Public portfolio projects:", projects.length);
 const snapshot = JSON.stringify(projects).replaceAll("<", "\\u003c");
 

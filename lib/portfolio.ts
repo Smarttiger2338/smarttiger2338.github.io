@@ -3,7 +3,7 @@ export type ProjectStatus = "prototype" | "research" | "ongoing" | "review" | "p
 export type Project = {
   id: string; slug: string; titleKo: string; titleEn: string; summaryKo: string;
   summaryEn: string; category: string; status: ProjectStatus; tech: string[];
-  repoId?: number; pushedAt?: string; branch?: string; commit?: { sha: string; title: string };
+  repoId?: number; pushedAt?: string;
   originalDescription?: string; repoDescription?: string;
   href?: string; demo?: string; published: boolean; sortOrder: number; year: number; accent: string;
 };
@@ -120,8 +120,8 @@ export const starterProjects: Project[] = [
 ];
 
 export const labels = {
-  ko: { about:"소개", projects:"프로젝트", activities:"활동", timeline:"타임라인", contact:"연락", all:"전체", search:"프로젝트 검색", latest:"최신순", oldest:"오래된순", name:"이름순", status:"상태", category:"분야", noResults:"조건에 맞는 프로젝트가 없습니다.", github:"GitHub 공개 활동", githubFallback:"GitHub 공개 데이터를 불러오지 못했습니다. 프로필에서 직접 확인할 수 있습니다.", open:"프로젝트 열기", public:"공개", review:"검토 필요", ongoing:"진행 중", prototype:"프로토타입", research:"연구", admin:"관리자", skip:"본문으로 건너뛰기" },
-  en: { about:"About", projects:"Projects", activities:"Activities", timeline:"Timeline", contact:"Contact", all:"All", search:"Search projects", latest:"Newest", oldest:"Oldest", name:"Name", status:"Status", category:"Field", noResults:"No projects match these filters.", github:"Public GitHub activity", githubFallback:"GitHub public data is temporarily unavailable. Visit the profile directly.", open:"Open project", public:"Public", review:"Needs review", ongoing:"In progress", prototype:"Prototype", research:"Research", admin:"Admin", skip:"Skip to content" },
+  ko: { about:"소개", projects:"프로젝트", activities:"활동", timeline:"타임라인", contact:"연락", all:"전체", search:"프로젝트 검색", latest:"최신순", oldest:"오래된순", name:"이름순", status:"상태", category:"분야", noResults:"조건에 맞는 프로젝트가 없습니다.", open:"프로젝트 열기", public:"공개", review:"계획 중", ongoing:"진행 중", prototype:"프로토타입", research:"연구", admin:"관리자", skip:"본문으로 건너뛰기" },
+  en: { about:"About", projects:"Projects", activities:"Activities", timeline:"Timeline", contact:"Contact", all:"All", search:"Search projects", latest:"Newest", oldest:"Oldest", name:"Name", status:"Status", category:"Field", noResults:"No projects match these filters.", open:"Open project", public:"Public", review:"Planned", ongoing:"In progress", prototype:"Prototype", research:"Research", admin:"Admin", skip:"Skip to content" },
 } as const;
 
 export function filterProjects(items: Project[], query: string, category: string, status: string, sort: string, locale: Locale) {
@@ -129,7 +129,7 @@ export function filterProjects(items: Project[], query: string, category: string
   return items.filter((p) => p.published)
     .filter((p) => category === "all" || p.category === category)
     .filter((p) => status === "all" || p.status === status)
-    .filter((p) => !q || [p.slug,p.titleKo,p.titleEn,p.summaryKo,p.summaryEn,p.href,p.repoDescription,p.commit?.title,...p.tech].join(" ").toLowerCase().includes(q))
+    .filter((p) => !q || [p.slug,p.titleKo,p.titleEn,p.summaryKo,p.summaryEn,p.href,p.repoDescription,...p.tech].join(" ").toLowerCase().includes(q))
     .sort((a,b) => {
       if (sort === "name") return (locale === "ko" ? a.titleKo : a.titleEn).localeCompare(locale === "ko" ? b.titleKo : b.titleEn);
       const date = (p: Project) => p.pushedAt ? Date.parse(p.pushedAt) : Date.UTC(p.year, 0, 1);

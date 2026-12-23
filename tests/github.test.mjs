@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeProjects, readProjects, withHeadlines } from "../lib/github.ts";
+import { mergeProjects, readProjects } from "../lib/github.ts";
 import { starterProjects, filterProjects } from "../lib/portfolio.ts";
 
 const repo = {
@@ -53,21 +53,12 @@ test("read every page and reject an incomplete refresh", async t => {
   await assert.rejects(readProjects([], signal), /403/);
 });
 
-test("reuse unchanged headlines and refresh after a push, even on the same day", async t => {
-  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json([{
-    sha: "a".repeat(40), commit: { message: "첫 변경\n\nbody" }
-  }]));
-  const items = mergeProjects([], [repo]);
-  const previous = await withHeadlines(items, [], signal);
-  assert.equal(previous[0].commit.title, "첫 변경");
-  assert.deepEqual(await withHeadlines(items, previous, signal), previous);
-  assert.equal(fetch.mock.callCount(), 1);
-  fetch.mock.mockImplementation(async () => Response.json([{
-    sha: "b".repeat(40), commit: { message: "다음 변경" }
-  }]));
-  const changed = mergeProjects([], [{ ...repo, pushed_at: "2026-12-24T00:02:00Z" }]);
-  const updated = await withHeadlines(changed, previous, signal);
-  assert.equal(updated[0].commit.title, "다음 변경");
-  fetch.mock.mockImplementation(async () => new Response("", { status: 403 }));
-  assert.deepEqual(await withHeadlines(changed, [], signal), changed);
+test("a new push changes the order without exposing technical activity", () => {
+  const update = { ...parallax, pushed_at: "2026-12-24T05:00:00Z" };
+  const items = mergeProjects(starterProjects, [repo, update]);
+  const latest = filterProjects(items, "", "all", "all", "latest", "ko");
+  assert.equal(latest[0].id, "parallax");
+  assert.equal(latest[1].id, "github-123");
+  assert.equal(latest[0].summaryKo, starterProjects[0].summaryKo);
+  assert.ok(!("commit" in latest[0]));
 });

@@ -10,7 +10,7 @@ type Repo = {
   id: number; name: string; owner: { login: string }; private: boolean; visibility: string;
   fork: boolean; archived: boolean; disabled: boolean; pushed_at: string | null;
   description: string | null; language: string | null; topics: string[]; homepage: string | null;
-  size: number; default_branch: string;
+  size: number;
 };
 
 function homepage(value: string | null) {
@@ -49,7 +49,7 @@ export function mergeProjects(curated: Project[], repos: Repo[]): Project[] {
     };
     projects.set(r.id, {
       ...base, repoId: r.id, href, demo: homepage(r.homepage) || original?.demo,
-      tech, year, pushedAt: r.pushed_at, branch: r.default_branch,
+      tech, year, pushedAt: r.pushed_at,
       // Keep both translations; show any new repository description alongside them.
       repoDescription: original && description && description !== original.originalDescription
         ? description : undefined,
@@ -79,27 +79,4 @@ export async function readProjects(curated: Project[], signal: AbortSignal, toke
   }
   if (!repos.some(r => r.id === portfolioId)) throw new Error("Incomplete repository list");
   return mergeProjects(curated, repos);
-}
-
-// Only request new headlines for changed branches. The public list still works if
-// the optional commit endpoint is unavailable or a browser hits its rate limit.
-export async function withHeadlines(projects: Project[], previous: Project[], signal: AbortSignal, token?: string) {
-  const latest = projects.filter(p => p.repoId).sort((a,b) => Date.parse(b.pushedAt!) - Date.parse(a.pushedAt!));
-  const pending = new Set(latest.slice(0, 12));
-  return Promise.all(projects.map(async p => {
-    if (!pending.has(p)) return p;
-    const old = previous.find(item => item.repoId === p.repoId);
-    if (old?.commit && old.pushedAt === p.pushedAt && old.branch === p.branch) {
-      return { ...p, commit: old.commit };
-    }
-    try {
-      const name = p.href!.split("/").pop();
-      const [row] = await getJSON(`/repos/${owner}/${name}/commits?per_page=1`, signal, token);
-      const title = row?.commit?.message?.split(/\r?\n/)[0]?.trim();
-      if (title && /^[0-9a-f]{40}$/.test(row.sha)) {
-        return { ...p, commit: { sha: row.sha, title: title.slice(0, 160) } };
-      }
-    } catch { /* A missing headline should never hide a repository. */ }
-    return p;
-  }));
 }

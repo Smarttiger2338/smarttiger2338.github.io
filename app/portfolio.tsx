@@ -2,8 +2,8 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 
 import { useEffect, useMemo, useState } from "react";
-import { Code2, Languages, Menu, Moon, Search, Sun, X } from "lucide-react";
-import { readProjects, withHeadlines } from "../lib/github";
+import { Languages, Menu, Moon, Search, Sun, X } from "lucide-react";
+import { readProjects } from "../lib/github";
 import { starterProjects, achievements, filterProjects, labels, type Locale, type Project } from "../lib/portfolio";
 
 const sections = ["about", "projects", "activities", "timeline", "contact"] as const;
@@ -16,7 +16,6 @@ export function Portfolio({ initialProjects }: { initialProjects: Project[] }) {
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("all");
   const [sort, setSort] = useState("latest");
-  const [activity, setActivity] = useState<number[] | null>(null);
   const t = labels[locale];
   useEffect(() => { document.documentElement.lang = locale; }, [locale]);
 
@@ -25,19 +24,10 @@ export function Portfolio({ initialProjects }: { initialProjects: Project[] }) {
     const next = saved === "light" || saved === "dark" ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     setTheme(next); document.documentElement.dataset.theme = next;
   }, []);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("https://github-contributions-api.jogruber.de/v4/Smarttiger2338?y=last", { signal: controller.signal, referrerPolicy: "no-referrer" })
-      .then((r) => r.ok ? r.json() as Promise<{contributions:{level:number}[]}> : Promise.reject())
-      .then((d) => setActivity(d.contributions.slice(-371).map(day => Math.max(0, Math.min(4, Number(day.level) || 0)))))
-      .catch(() => setActivity(null));
-    return () => controller.abort();
-  }, []);
   const [catalog, setCatalog] = useState(initialProjects);
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    let previous = initialProjects;
     let running = false;
     let checked = 0;
     async function sync() {
@@ -45,10 +35,8 @@ export function Portfolio({ initialProjects }: { initialProjects: Project[] }) {
       checked = Date.now();
       running = true;
       try {
-        const items = await readProjects(starterProjects, signal);
-        const next = await withHeadlines(items, previous, signal);
+        const next = await readProjects(starterProjects, signal);
         if (signal.aborted) return;
-        previous = next;
         setCatalog(next);
         setCategory(c => next.some(p => p.category === c) ? c : "all");
       } catch {
@@ -110,20 +98,15 @@ export function Portfolio({ initialProjects }: { initialProjects: Project[] }) {
         <div className="project-grid" aria-live="polite">{projects.map((p, i) => <article className={`project-card card-${i % 3}`} key={p.id}>
           <span className="project-number">{String(i + 1).padStart(2,"0")}</span>
           <div className="project-main">
-            <div className="card-meta"><span>{p.category}</span><span>{p.pushedAt ?
-              <time dateTime={p.pushedAt}>{locale === "ko" ? "업데이트" : "Updated"} {new Date(Date.parse(p.pushedAt) + 9*3600000).toISOString().slice(0,16).replace("T", " ")} KST</time>
-              : p.year}</span></div>
+            <div className="card-meta"><span>{p.category}</span><span>{p.year}</span></div>
             <h3>{locale === "ko" ? p.titleKo : p.titleEn}</h3>
             {(p.summaryKo || p.summaryEn) && <p>{locale === "ko" ? p.summaryKo : p.summaryEn}</p>}
             {p.repoDescription && <p className="repo-description">{p.repoDescription}</p>}
             {p.tech.length > 0 && <div className="tags">{p.tech.map((x)=><span key={x}>{x}</span>)}</div>}
-            {p.commit && <a className="commit-link" href={`${p.href}/commit/${p.commit.sha}`} target="_blank" rel="noreferrer">
-              <span>{locale === "ko" ? "최근 커밋" : "Latest commit"}</span>{p.commit.title}
-            </a>}
           </div>
-          <div className="card-footer"><span className={`status ${p.status}`}>{t[p.status]}</span>
+          <div className="card-footer">{p.status !== "public" && <span className={`status ${p.status}`}>{t[p.status]}</span>}
             {p.demo && <a className="demo-link" href={p.demo} target="_blank" rel="noreferrer">{locale === "ko" ? "직접 체험" : "Live demo"}</a>}
-            {p.href && <a href={p.href} target="_blank" rel="noreferrer" aria-label={`${p.titleEn} GitHub`}>GitHub</a>}
+            {p.href && <a href={p.href} target="_blank" rel="noreferrer" aria-label={`${locale === "ko" ? p.titleKo : p.titleEn} ${locale === "ko" ? "소스 코드" : "Source code"}`}>{locale === "ko" ? "소스 코드" : "Source code"}</a>}
           </div>
         </article>)}{!projects.length && <p className="empty">{t.noResults}</p>}</div>
       </section>
@@ -131,7 +114,7 @@ export function Portfolio({ initialProjects }: { initialProjects: Project[] }) {
       <section className="section activity-section" id="activities"><div><span className="section-index">03</span><h2>{t.activities}</h2></div><div className="activity-stack">
         <article className="achievement-archive" aria-labelledby="achievement-title">
           <div className="archive-grid" aria-hidden="true"/>
-          <header><div><span className="archive-kicker">Competition & Awards</span><h3 id="achievement-title">{locale === "ko" ? "수상 및 대회 기록" : "Competition record"}</h3><p>{locale === "ko" ? "최근 기록을 먼저 보여주고, 이전 기록은 필요할 때 펼쳐볼 수 있습니다." : "Recent entries first, with the rest available on demand."}</p></div><a href="https://dreamhack.io/users/78335" target="_blank" rel="noreferrer">Dreamhack</a></header>
+          <header><div><span className="archive-kicker">Competition & Awards</span><h3 id="achievement-title">{locale === "ko" ? "수상 및 대회 기록" : "Competition record"}</h3></div><a href="https://dreamhack.io/users/78335" target="_blank" rel="noreferrer">Dreamhack</a></header>
           <ol className="achievement-list">
             {achievements.slice(0,3).map((award, index) => <li className={award.kind} key={award.id}>
               <span className="record-index" aria-hidden="true">{String(index + 1).padStart(2,"0")}</span>
@@ -142,8 +125,6 @@ export function Portfolio({ initialProjects }: { initialProjects: Project[] }) {
           </ol>
           {achievements.length > 3 && <details className="award-more"><summary>{locale === "ko" ? `이전 기록 ${achievements.length - 3}개 보기` : `View ${achievements.length - 3} earlier entries`}</summary><ol className="achievement-list">{achievements.slice(3).map((award, index) => <li className={award.kind} key={award.id}><span className="record-index" aria-hidden="true">{String(index + 4).padStart(2,"0")}</span><time dateTime={award.date ?? String(award.year)}><b>{award.year}</b><span>{award.date ? locale === "ko" ? award.dateKo : award.dateEn : locale === "ko" ? "날짜 미기록" : "—"}</span></time><div className="record-copy"><span className="record-kind">{locale === "ko" ? award.kindKo : award.kindEn}</span><h4>{award.href ? <a href={award.href} target="_blank" rel="noreferrer">{locale === "ko" ? award.titleKo : award.titleEn}</a> : locale === "ko" ? award.titleKo : award.titleEn}</h4><p>{locale === "ko" ? award.detailKo : award.detailEn}</p></div><strong>{locale === "ko" ? award.resultKo : award.resultEn}</strong></li>)}</ol></details>}
         </article>
-        <article className="wide-card"><span>Focus / 2026</span><h3>{locale === "ko" ? "관찰하고, 검증하고, 기록합니다." : "Observe. Verify. Document."}</h3><p>{locale === "ko" ? "프로젝트 결과뿐 아니라 가설, 실험, 실패 원인과 개선 과정을 함께 남깁니다." : "Projects document not only outcomes, but hypotheses, experiments, failure modes, and iteration."}</p></article>
-        <article className="github-card"><div className="github-title"><div><Code2/><h3>{t.github}</h3></div><a href="https://github.com/Smarttiger2338" target="_blank" rel="noreferrer">@Smarttiger2338</a></div>{activity ? <div className="contribution-grid" aria-label="Recent public GitHub contribution levels">{activity.map((v,i)=><i key={i} data-level={v}/>)}</div> : <p className="github-fallback">{t.githubFallback}</p>}</article>
       </div></section>
 
       <section className="section timeline-section" id="timeline"><div><span className="section-index">04</span><h2>{t.timeline}</h2></div><ol className="timeline">
