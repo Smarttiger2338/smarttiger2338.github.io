@@ -1,0 +1,29 @@
+.achievement-archive{margin-bottom:3rem;border-top:1px solid var(--line)}
+.archive-grid{display:none}
+.achievement-archive>header{display:flex;align-items:end;justify-content:space-between;gap:2rem;padding:2.5rem 0 1.5rem}
+.archive-kicker{display:block;margin-bottom:.75rem;color:var(--muted);font-size:.68rem;font-weight:600}
+.achievement-archive>header h3{margin:0;font-size:clamp(1.5rem,3vw,2.15rem);font-weight:620;letter-spacing:-.038em}
+.achievement-archive>header p{max-width:500px;margin:.7rem 0 0;color:var(--muted);font-size:.82rem;line-height:1.6}
+.achievement-archive>header>a{display:inline-flex;align-items:center;gap:.35rem;padding-bottom:.2rem;border-bottom:1px solid var(--line);color:var(--muted);font-size:.72rem;white-space:nowrap}
+.achievement-archive>header>a:hover,.achievement-archive>header>a:focus-visible{border-color:var(--accent);color:var(--accent)}
+.achievement-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.achievement-list li{display:grid;grid-template-columns:34px 78px minmax(0,1fr) auto;gap:1.2rem;align-items:start;padding:1.35rem 0;border-bottom:1px solid var(--line);transition:padding .18s,background .18s}
+.achievement-list li:hover,.achievement-list li:focus-within{padding-left:.55rem;padding-right:.55rem;background:var(--panel)}
+.record-index{padding-top:.18rem;color:var(--muted);font-size:.63rem;font-weight:600}
+.achievement-list time{display:flex;flex-direction:column;gap:.25rem;padding-top:.1rem}
+.achievement-list time b{font-size:.72rem;font-weight:600}
+.achievement-list time span{color:var(--muted);font-size:.6rem}
+.record-copy{min-width:0}
+.record-kind{display:block;color:var(--muted);font-size:.62rem;font-weight:550}
+.record-copy h4{max-width:620px;margin:.35rem 0 0;font-size:clamp(.95rem,1.7vw,1.16rem);font-weight:600;line-height:1.4;letter-spacing:-.02em}
+.record-copy h4 a:hover,.record-copy h4 a:focus-visible{color:var(--accent)}
+.record-copy h4 svg{display:inline;margin-left:.25rem;vertical-align:-.08em}
+.record-copy p{margin:.32rem 0 0;color:var(--muted);font-size:.72rem;line-height:1.5}
+.achievement-list>li>strong{min-width:4.2rem;padding-top:.35rem;color:var(--text);font-size:.82rem;font-weight:600;text-align:right;white-space:nowrap}
+.award-more{border-bottom:1px solid var(--line)}
+.award-more summary{padding:1rem 0;color:var(--muted);font-size:.74rem;cursor:pointer;list-style-position:inside;transition:color .18s}
+.award-more summary:hover,.award-more summary:focus-visible{color:var(--text)}
+.award-more>.achievement-list{border-top:1px solid var(--line)}
+.award-more[open] summary{color:var(--accent)}
+@media(max-width:700px){.achievement-archive>header{align-items:flex-start;flex-direction:column}.achievement-list li{grid-template-columns:28px 58px minmax(0,1fr)}.achievement-list>li>strong{grid-column:3;justify-self:start;padding:0 0 .2rem;text-align:left}.record-copy h4{font-size:1rem}}
+@media(max-width:440px){.achievement-list li{grid-template-columns:24px 48px minmax(0,1fr);gap:.65rem}.record-copy p{font-size:.67rem}.achievement-list time span{font-size:.54rem}}
